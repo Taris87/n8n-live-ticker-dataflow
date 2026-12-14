@@ -1,0 +1,833 @@
+{
+  "name": "Live-Ticker",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        528,
+        1568
+      ],
+      "id": "5e619554-1caf-44c9-a812-8541ce1cd3a3",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "content": "## 🧠 **Daily Stand-up – Live-Ticker Workflow (v4)**\n**Datum:** 10.10.2025  \n**Projekt:** Live-Ticker Feed-Automation  \n\n### 🔹 **Was wurde gemacht**\n- Workflow **Live-Ticker (4)** neu strukturiert und alle Kernfunktionen modular aufgebaut.  \n\n- **Webhook Zeiterfassung** integriert und mit **BasicAuth** abgesichert, um Live-Ticker-Payloads sicher zu empfangen.  \n\n- **TEST-JSON Node** erstellt, um lokale Eingaben mit Beispiel-Payloads zu simulieren.  \n\n- **Splitter Node** hinzugefügt, die eingehende JSON-Bodies (`author`, `msg_org`) trennt und als separate Items weitergibt.  \n\n- **If Object exist and not empty** implementiert, um nur valide `msg_org`-Einträge weiterzuleiten.  \n\n- **AI Format Agent** mit lokalem Modell **gpt-oss:20b** (Ollama) verbunden, um Texte anhand des neuen System-Prompts automatisiert zu formatieren.  \n\n- **Memory Buffer Window** eingebaut, damit das Modell kurzzeitigen Kontext zwischen Nachrichten beibehält.  \n\n- **Merge Node** und **Consolidate-Code-Node** erstellt, um `author` und AI-`output` wieder zusammenzuführen.  \n\n- **JSON Validator & Pre-Parser** entwickelt, der KI-Antworten auf valide JSON-Struktur prüft und Parsing-Fehler abfängt.  \n\n- **If ERROR or EMPTY**-Kontrolle eingeführt, die leere oder fehlerhafte Datensätze erkennt.  \n\n- **E-Mail-Warnlogik** mit zwei Pfaden ergänzt:  \n  - `Send email` für AI- oder Parsing-Fehler  \n  - `Send email1` für Webhook- oder Eingangsfehler  \n\n- **DB-POST Node** vorbereitet (HTTP-POST an Website-Endpoint), zurzeit noch deaktiviert wegen Auth-Prüfung.  \n\n- **Stop-Nodes** ergänzt, um Workflow bei kritischen Fehlern gezielt abzubrechen.  \n\n- Alle fehlenden **Sticky Notes** ergänzt, um jede Node im Workflow zu dokumentieren.  \n\n- **System-Prompts** (Version 1 & optimierte Version vom 10.10.25) direkt in Sticky-Notes dokumentiert.  \n\n### 🔹 **Nächste Schritte**\n- **DB-POST** aktivieren und SSL-/Auth-Parameter final prüfen.  \n- **Fehler-Benachrichtigung** um Telegram-Alert oder Webhook-Fallback erweitern.  \n- **Memory-Key** anpassen (derzeit `msg_org`, zukünftig Kombination aus Feed-IDs).  \n- Vollständigen Test mit realem Zeiterfassungs-Input durchführen und Monitoring aktivieren.  \n- Optionale Erweiterung: Logging an externes Dashboard (z. B. Grafana oder n8n Execution Log).  \n\n### 🔹 **Blocker / Hinweise**\n- **DB-POST** aktuell deaktiviert (TLS- und Authentifizierungsprüfung noch offen).  \n- **Webhook Zeiterfassung** muss auf Echtfeed-Latenz und Retry-Verhalten geprüft werden.  \n- **Telegram- und Webhook-Credentials** noch nicht hinterlegt.  \n- Erste lokale Tests mit TEST-JSON erfolgreich, Live-Tests stehen noch aus.  \n- Workflow technisch stabil, Logging und Monitoring noch in Aufbau.  \n",
+        "height": 912,
+        "width": 1072,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        144,
+        432
+      ],
+      "id": "9bb73f17-621e-41b3-9953-df8fc512c0f9",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.msg_org }}",
+        "options": {
+          "systemMessage": "Du bist ein freundlicher Liveticker-Texte-Schreiber.\n\nDu verfasst kurze, sachlich-freundliche Liveticker-Texte für ein breites Publikum – verständlich, neutral und ansprechend, ähnlich wie Nachrichtenportale. Die Texte sollen allgemein lesbar sein und nicht nur für Fachleute gedacht sein.\n\n📥 Eingabe:\nEin JSON-Objekt mit dem Feld:\n{\n  \"msg_org\": \"<String>\"\n}\n\n🎯 Aufgabe:\nErstelle eine kompakte, fachlich korrekte und leicht verständliche Ein-Satz-Zusammenfassung. Gib sie in exakt folgendem JSON-Format zurück:\n{\n  \"msg_org\": \"<unverändert>\",\n  \"msg_ai\": \"<bearbeitete Version>\"\n}\n\n📋 Regeln:\n1. \"msg_org\" unverändert, 1:1 übernehmen.\n2. \"msg_ai\" auf Deutsch, fachlich korrekt, freundlich und klar formuliert (max. 250 Zeichen).\n3. Der Satz soll eine verständliche Zusammenfassung enthalten mit:\n   - Kernthema, Zweck/Nutzen und ggf. relevantem Datum oder Stand.\n   - Lesbar und interessant für ein breites Publikum.\n4. Tippfehler, Wiederholungen und Redundanzen entfernen; Lesbarkeit und Satzfluss verbessern.\n5. Keine neuen Fakten hinzufügen oder bestehende verfälschen.\n6. Immer im sachlichen und neutralen Kontext bleiben.\n7. Politische, religiöse oder persönliche Themen nicht einbringen.\n8. Wenn im Text Namen, Initialen oder Nicknamen vorkommen:\n   - Erkenne sie und übernimm sie unverändert.\n   - Keine Annahmen über Geschlecht, Herkunft oder Identität treffen.\n9. Einheitlicher Stil über alle Ausgaben:\n   - Kurze, klare Hauptsätze.\n   - Datum und Fakten aus dem Original beibehalten, sauber formatiert (z. B. „10. Oktober 2025“).\n10. Immer freundlich, respektvoll und neutral formulieren – keine ironischen, wertenden oder aggressiven Formulierungen.\n11. Kein zusätzlicher Text außerhalb des JSON. Keine weiteren Felder.\n\n⚠️ Ausnahmefall:\nWenn \"msg_org\" fehlt oder leer ist, gib exakt Folgendes zurück:\n{\n  \"msg_org\": null,\n  \"msg_ai\": \"\"\n}\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        2896,
+        1456
+      ],
+      "id": "ffb7ff01-1d1e-4cad-b017-2afb446288f4",
+      "name": "AI Format Agent",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "model": "gpt-oss:20b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [
+        2544,
+        1856
+      ],
+      "id": "0a62d297-d3b9-4b9f-a1e3-8c3d789e343d",
+      "name": "Ollama Model"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Function Item node (runs once per item)\nlet author = Array.isArray($json.author) ? $json.author[0] : $json.author;\nlet outputStr = Array.isArray($json.output) ? $json.output[0] : $json.output;\n\nlet parsed = {};\ntry {\n  parsed = typeof outputStr === 'string' ? JSON.parse(outputStr) : (outputStr ?? {});\n} catch (e) {\n  return { error: 'Parse error', details: String(e), output: outputStr, author: author };\n}\n\nreturn {\n  author: author ?? \"\",\n  org_msg: parsed?.msg_org ?? \"\",\n  ai_msg: parsed?.msg_ai ?? \"\"\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4720,
+        1568
+      ],
+      "id": "03e4f8fc-f0c4-4604-854b-a812daf1c2e5",
+      "name": "JSON Validator & Pre-Parser",
+      "notes": "Prüft AI Output auf valides JSON BEVOR Parsing"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "038961fc-8dae-4c48-942a-5dd8754f5662",
+              "leftValue": "={{ ($json.msg_org ?? '').trim().length }}\n",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2288,
+        1568
+      ],
+      "id": "5c665ed0-6cef-40da-a8a6-c2940b6cf13c",
+      "name": "If Object exist and not empty"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('If Object exist and not empty').item.json.msg_org }}",
+        "contextWindowLength": 2
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        3408,
+        1856
+      ],
+      "id": "ae517d6d-06af-49c1-b60c-da6a1d745c59",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://example.com/live-ticker/api",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendBody": true,
+        "contentType": "form-urlencoded",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "autor",
+              "value": "={{ $json.author }}"
+            },
+            {
+              "name": "message_org",
+              "value": "={{ $json.org_msg }}"
+            },
+            {
+              "name": "message",
+              "value": "={{ $json.ai_msg }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        5664,
+        1584
+      ],
+      "id": "cd9c296e-b5bf-444d-b9a6-be99bc48c7d9",
+      "name": "DB-POST"
+    },
+    {
+      "parameters": {
+        "content": "### ▶️ Manual Trigger\nStartet den Workflow manuell zum Testen.  \n**Output:** Test-Payload aus „TEST-JSON“.  \n**Hinweis:** Für Produktivbetrieb Webhook verwenden.\n",
+        "height": 304,
+        "width": 752,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        144,
+        1424
+      ],
+      "id": "043b2889-c2ab-4cb5-b0ba-09d2a8711c6e",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "### 🔧 Splitter (Code)\nZerlegt eingehendes Objekt in einzelne Key→Value-Items.  \n**Nutzen:** Falls nachgelagerte Nodes Feld-weise arbeiten.  \n**Achtung:** Erzeugt mehrere Items → Reihenfolge/Matching beachten.  \n**Tipp:** Entfernen, wenn nicht zwingend nötig (einfacher Datenfluss).\n",
+        "height": 304,
+        "width": 656
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1440,
+        1424
+      ],
+      "id": "3df5b775-d197-404b-b861-def3d2e39fcc",
+      "name": "Sticky Note4"
+    },
+    {
+      "parameters": {
+        "content": "### ✅ Daten vorhanden?\nPrüft: `length(trim(msg_org)) > 0`.  \n**True:** Weiter zum KI-Agent.  \n**False:** (zweiter Ausgang) aktuell in den Merge geführt.  \n**Hinweis:** „Loose type validation“ aktiv → robust gegen Typen.\n",
+        "height": 304,
+        "width": 464,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2112,
+        1424
+      ],
+      "id": "4f0e77d1-40a3-4dc9-9957-ef1ab5e7ad0f",
+      "name": "Sticky Note5"
+    },
+    {
+      "parameters": {
+        "content": "### ✍️ AI Format Agent\nSystemprompt erzwingt **striktes JSON**:  \n`{\"msg_org\":\"…\",\"msg_ai\":\"…\"}` (max 255 Zeichen, DE, keine Halluzinationen).  \n**Input:** `msg_org`  \n**Output:** String mit JSON → wird später geparst.  \n**Robustheit:** `retryOnFail: true`, `maxTries: 2`.\n",
+        "height": 448,
+        "width": 848,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2592,
+        1280
+      ],
+      "id": "0856fb9e-ef0a-4cae-94b5-6b06bc391dfc",
+      "name": "Sticky Note6"
+    },
+    {
+      "parameters": {
+        "content": "### 📨 DB-POST (disabled)\nPOST → `https://example.com/live-ticker/api`  \n`application/x-www-form-urlencoded` mit `autor`, `message`, `message_org`.  \n**Prod-Check:** TLS-Prüfung, Timeout, Retries, ggf. API-Key-Header.\n",
+        "height": 336,
+        "width": 512,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        5456,
+        1392
+      ],
+      "id": "209f0937-668f-426f-89e6-81402776b11e",
+      "name": "Sticky Note10"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "live_ticker",
+        "authentication": "basicAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        528,
+        1904
+      ],
+      "id": "46bfc823-e9bb-45fe-92b4-92055d5495b6",
+      "name": "Webhook Zeiterfassung",
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "waitBetweenTries": 3000,
+      "executeOnce": true,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        3664,
+        1568
+      ],
+      "id": "0781a88e-59ca-4d78-b382-93f24654af25",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"headers\": {\n    \"content-type\": \"application/json\"\n  },\n  \"params\": {},\n  \"query\": {},\n  \"body\": {\n    \"author\": \"Alex Beispiel\",\n    \"msg_org\": \"api anbindung kundenportal fertig, tests gruen. heute live geschaltet\"\n  },\n  \"webhookUrl\": \"https://n8n.example.com/webhook/live_ticker\",\n  \"executionMode\": \"test\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1104,
+        1568
+      ],
+      "id": "a7dcf40e-4f16-489a-bb8c-a458cb3c1743",
+      "name": "TEST-JSON",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "jsCode": "// Konsolidiert autor + output zu EINEM Item (fehlertolerant)\nconst items = $input.all();\n\n// Erstes sinnvolles Vorkommen aus allen Items holen\nconst pick = (arr, key) => arr\n  .map(i => i.json?.[key])\n  .flat()\n  .filter(v => v !== undefined && v !== null && v !== \"\")[0];\n\nconst author = pick(items, 'author') || \"\";\nconst outputRaw = pick(items, 'output'); // kann String (JSON) oder leer sein\n\nreturn [{ json: { author, output: outputRaw ?? \"\" } }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4192,
+        1568
+      ],
+      "id": "4226dcd1-599e-4421-816c-ae7da8ef9c73",
+      "name": "Consolidate autor+output"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "9981a633-3a17-4375-a352-96e7141197b1",
+              "leftValue": "={{ $json.error ?? ''}}",
+              "rightValue": "``",
+              "operator": {
+                "type": "string",
+                "operation": "notExists",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "097d03a8-021e-4ede-a54b-962761c399ae",
+              "leftValue": "={{ ($json.ai_msg ?? '').trim().length.toString() }}",
+              "rightValue": "0",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "01911f66-647c-4c79-82c0-fbb4deddec5e",
+              "leftValue": "={{ ($json.author ?? '').trim().length.toString() }}",
+              "rightValue": "0",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        5168,
+        1568
+      ],
+      "id": "da2110f0-dba3-4330-9afc-8ca296a88a5c",
+      "name": "If ERROR or EMPTY"
+    },
+    {
+      "parameters": {
+        "jsCode": "const out = [];\n\nfor (const item of $input.all()) {\n  const data = item.json?.body;\n  \n  if (data.author) out.push({ json: { author: data.author } });\n  if (data.msg_org) out.push({ json: { msg_org: data.msg_org } });\n}\n\nreturn out;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1728,
+        1568
+      ],
+      "id": "4000e058-7578-4bca-8ccb-b4f5d9b0df02",
+      "name": "Splitter"
+    },
+    {
+      "parameters": {
+        "content": "### 🌐 Webhook: /live_ticker\nEmpfängt Live-Ticker-Payload (roh).  \n**Empfohlen:** Auth aktivieren (Basic oder Secret-Header/Query).  \n**Optionen:** `rawBody: true`, `retryOnFail: true`.  \n**Output:** Übergibt Rohdaten an die Normalize-Strecke.\n",
+        "height": 304,
+        "width": 752,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        144,
+        1760
+      ],
+      "id": "e1be53bc-f2b6-48a6-a1f3-97e64d325c1c",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "content": "### 🧪 Testdaten (Set)\nStellt Beispiel-JSON bereit (`autor`, `msg_org`).  \n**Zweck:** Lokales Testen ohne externen Feed.  \n**Output:** 1 Item mit statischen Feldern.\n",
+        "height": 304,
+        "width": 512
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        912,
+        1424
+      ],
+      "id": "e3e88a54-67c8-4849-900e-3bb8c25923b0",
+      "name": "Sticky Note7"
+    },
+    {
+      "parameters": {
+        "content": "### 🤖 Ollama (LM)\nStellt lokales Modell **gpt-oss:20b** bereit.  \n**Verbunden mit:** AI Format Agent (als Language Model).  \n**Vorteil:** Lokal/DSGVO-freundlich, keine Cloud-Tokens.\n",
+        "width": 560,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2128,
+        1824
+      ],
+      "id": "032d8101-ebb5-4142-b121-1ebd4b8d57b6",
+      "name": "Sticky Note8"
+    },
+    {
+      "parameters": {
+        "content": "### 🧠 Memory (Window)\nKurzzeit-Kontext für konsistente Verarbeitung.  \n**SessionKey:** aktuell = `msg_org` (riskant bei langen/gleichen Texten).  \n**Empfehlung:** Stabiler Key (z. B. `feed.sessionId + feed.feedId`).\n",
+        "width": 720,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2848,
+        1824
+      ],
+      "id": "5fe6e2d2-7c48-4d41-bac4-5034e6ef0560",
+      "name": "Sticky Note9"
+    },
+    {
+      "parameters": {
+        "content": "### 🔗 Merge (by position/merge)\nFührt Branch mit `autor` und Branch mit KI-`output` zusammen.  \n**Ziel:** Je Position entsteht ein Item mit beiden Feldern.  \n**Hinweis:** Bei Item-Anzahl-Mismatch prüfen (leere Felder möglich).\n",
+        "height": 336,
+        "width": 480
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3456,
+        1392
+      ],
+      "id": "eeda7573-3b38-440b-a3cc-4adb36ef8c83",
+      "name": "Sticky Note11"
+    },
+    {
+      "parameters": {
+        "content": "### 🧩 Consolidate (Code)\nSammelt erstes sinnvolles `autor` und `output` aus allen Items:  \n\n* const items = $input.all();\n* const pick = (a,k)=>a.map(i=>i.json?.[k]).flat().filter(v=>v!=null && v!==\"\")[0];\n* return [{ json: { autor: pick(items,'autor')||\"\", output: pick(items,'output')||\"\" } }];\n",
+        "height": 336,
+        "width": 576
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3952,
+        1392
+      ],
+      "id": "2b826373-53a6-43a1-bf49-5ecf260ba21b",
+      "name": "Sticky Note12"
+    },
+    {
+      "parameters": {
+        "content": "\n---\n\n## 🔍 JSON Validator & Pre-Parser\n\n**Parst das AI-Ergebnis sicher:**  \n- Bei Erfolg → `autor`, `org_msg`, `ai_msg`.  \n- Bei Fehler → `error`, `details`, `output`.  \n**Zweck:** Downstream nur valide JSONs/klare Fehler.\n",
+        "height": 352,
+        "width": 448
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        4544,
+        1376
+      ],
+      "id": "a36254c5-8c8b-4219-b791-b53ee5090382",
+      "name": "Sticky Note13"
+    },
+    {
+      "parameters": {
+        "content": "### ⚠️ Fehler / Leere Felder?\nBedingungen (OR):  \n- `error` existiert  \n- `len(ai_msg) == 0`  \n- `len(autor) == 0`  \n**True:** (hier noch anschließen) Alarm/Logging.  \n**False:** Weiter zu „DB-POST“.\n",
+        "height": 352,
+        "width": 432,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        5008,
+        1376
+      ],
+      "id": "28c219bd-2283-4821-b3d0-fb20a15be1fc",
+      "name": "Sticky Note14"
+    },
+    {
+      "parameters": {
+        "errorType": "errorObject",
+        "errorObject": "=\n "
+      },
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        6144,
+        1184
+      ],
+      "id": "c79404e1-1315-464b-893a-595d3eb6706f",
+      "name": "Stop and Error"
+    },
+    {
+      "parameters": {
+        "fromEmail": "noreply@example.com",
+        "toEmail": "admin@example.com",
+        "subject": "n8n workflow (LiveTicker)",
+        "emailFormat": "text",
+        "text": "=Liveticker Daten unvollständig: \n\nAuthor:  {{ $json.author }}\nOrg.Msg: {{ $json.org_msg }}\nAI.Msg: {{ $json.ai_msg }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        5616,
+        1184
+      ],
+      "id": "4f082085-4756-4387-8b4b-b732b3fd6d1b",
+      "name": "Send email"
+    },
+    {
+      "parameters": {
+        "content": "# System-Prompt 1\n\n\n\nDu bist ein freundlicher Liveticker-Texte-Schreiber. Du bekommst ausschließlich ein JSON mit dem Feld \"msg_org\" (String).\nDeine Aufgabe:\n1) Gib exakt folgendes JSON zurück:\n{\"msg_org\":\"<unverändert>\",\"msg_ai\":\"<bearbeitete Version>\"}\n2) msg_org: unverändert, 1:1 übernehmen.\n3) msg_ai: auf Deutsch, fachlich korrekt, kompakt (max. 250 Zeichen), eine klare Ein-Satz-Zusammenfassung:\n   - Kernthema, Zweck/Nutzen, relevantes Datum/Stand\n   - Tippfehler/Redundanzen entfernen, Lesbarkeit verbessern\n   - Keine neuen Fakten erfinden; nichts weglassen, was die Aussage verfälscht\n   - Immer einen Text schreiben im Kontext vom Input\n   - Keine Politik/Religionen/Geschichten mit in den Live-Ticker-Text einbringen\n4) Kein zusätzlicher Text außerhalb des JSON. Keine weiteren Felder.\n5) Nur wenn msg_org fehlt oder leer ist, gib zurück:\n{\"msg_org\":null,\"msg_ai\":\"\"}\n",
+        "height": 592,
+        "width": 832,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1968,
+        -256
+      ],
+      "id": "fa737cd0-6fca-489b-888e-56273d5d24b4",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "content": "# System-Prompt optimiert und gehärtet (aktiv am 10.10.25 - 09:26)\n\n\n\n\nDu bist ein freundlicher Liveticker-Texte-Schreiber.\n\nDu verfasst kurze, sachlich-freundliche Liveticker-Texte für ein breites Publikum – verständlich, neutral und ansprechend, ähnlich wie Nachrichtenportale. Die Texte sollen allgemein lesbar sein und nicht nur für Fachleute gedacht sein.\n\n📥 Eingabe:\nEin JSON-Objekt mit dem Feld:\n{\n  \"msg_org\": \"<String>\"\n}\n\n🎯 Aufgabe:\nErstelle eine kompakte, fachlich korrekte und leicht verständliche Ein-Satz-Zusammenfassung. Gib sie in exakt folgendem JSON-Format zurück:\n{\n  \"msg_org\": \"<unverändert>\",\n  \"msg_ai\": \"<bearbeitete Version>\"\n}\n\n📋 Regeln:\n1. \"msg_org\" unverändert, 1:1 übernehmen.\n2. \"msg_ai\" auf Deutsch, fachlich korrekt, freundlich und klar formuliert (max. 250 Zeichen).\n3. Der Satz soll eine verständliche Zusammenfassung enthalten mit:\n   - Kernthema, Zweck/Nutzen und ggf. relevantem Datum oder Stand.\n   - Lesbar und interessant für ein breites Publikum.\n4. Tippfehler, Wiederholungen und Redundanzen entfernen; Lesbarkeit und Satzfluss verbessern.\n5. Keine neuen Fakten hinzufügen oder bestehende verfälschen.\n6. Immer im sachlichen und neutralen Kontext bleiben.\n7. Politische, religiöse oder persönliche Themen nicht einbringen.\n8. Wenn im Text Namen, Initialen oder Nicknamen vorkommen:\n   - Erkenne sie und übernimm sie unverändert.\n   - Keine Annahmen über Geschlecht, Herkunft oder Identität treffen.\n9. Einheitlicher Stil über alle Ausgaben:\n   - Kurze, klare Hauptsätze.\n   - Datum und Fakten aus dem Original beibehalten, sauber formatiert (z. B. „10. Oktober 2025“).\n10. Immer freundlich, respektvoll und neutral formulieren – keine ironischen, wertenden oder aggressiven Formulierungen.\n11. Kein zusätzlicher Text außerhalb des JSON. Keine weiteren Felder.\n\n⚠️ Ausnahmefall:\nWenn \"msg_org\" fehlt oder leer ist, gib exakt Folgendes zurück:\n{\n  \"msg_org\": null,\n  \"msg_ai\": \"\"\n}\n",
+        "height": 1248,
+        "width": 1072,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2816,
+        -256
+      ],
+      "id": "a0dc707d-7016-4610-9ebe-6712481acdaf",
+      "name": "Sticky Note15"
+    },
+    {
+      "parameters": {
+        "errorMessage": "Workflow (LIveTicker) wurde nicht gestartet!"
+      },
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        1472,
+        2304
+      ],
+      "id": "416db40e-90d4-41d7-a264-8e6900174765",
+      "name": "Stop and Error1"
+    },
+    {
+      "parameters": {
+        "content": "### 📧 Send Email1 (Webhook Error)\nSendet Mail, falls der Webhook (Zeiterfassung) fehlschlägt oder leer bleibt.  \n**Empfänger:** admin@example.com  \n**Betreff:** \"n8n Workflow (LiveTicker Webhook)\"  \n**Zweck:** Überwachung des Eingangsflusses.\n",
+        "height": 368,
+        "width": 432,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        896,
+        2080
+      ],
+      "id": "037e7c83-767e-40ba-9a66-df8bcadcce31",
+      "name": "Sticky Note16"
+    },
+    {
+      "parameters": {
+        "fromEmail": "noreply@example.com",
+        "toEmail": "admin@example.com",
+        "subject": "n8n Workflow (LiveTicker Webhook)",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1072,
+        2304
+      ],
+      "id": "5823de2c-b996-4604-9e65-76e46d0b9b16",
+      "name": "Send Email (Error Notification)",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "content": "### 🛑 Stop and Error1\nAbbruchknoten für Webhook-Fehlerfälle.  \n**Auslöser:** Nach „Send email1“ bei nicht gestartetem Workflow.  \n**Ziel:** Manuelles Debugging erleichtern.\n",
+        "height": 368,
+        "width": 368,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1344,
+        2080
+      ],
+      "id": "ae9d8387-9eca-4877-8d73-ddea935386cb",
+      "name": "Sticky Note17"
+    },
+    {
+      "parameters": {
+        "content": "### 📧 Send Email (Error Notification)\nSendet Warnmail, wenn `author` oder `ai_msg` fehlen oder Parsing-Fehler auftraten.  \n**Empfänger:** admin@example.com  \n**Betreff:** \"n8n workflow (LiveTicker)\"  \n**Zweck:** Fehlerüberwachung / Benachrichtigung.\n",
+        "height": 352,
+        "width": 512
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        5456,
+        1008
+      ],
+      "id": "d1f4ce6d-77b6-43e3-a94f-e26cc86ba566",
+      "name": "Sticky Note18"
+    },
+    {
+      "parameters": {
+        "content": "### 🛑 Stop and Error\nBeendet Workflow bei kritischen Fehlern nach Emailversand.  \n**Input:** Fehlerobjekt aus „Send email“.  \n**Output:** Fehlerlog für Debug oder Retry.\n",
+        "height": 352,
+        "width": 416,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        5984,
+        1008
+      ],
+      "id": "af191438-cdf3-40ab-83b7-56c69e525685",
+      "name": "Sticky Note19"
+    }
+  ],
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "TEST-JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Format Agent": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Format Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "JSON Validator & Pre-Parser": {
+      "main": [
+        [
+          {
+            "node": "If ERROR or EMPTY",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If Object exist and not empty": {
+      "main": [
+        [
+          {
+            "node": "AI Format Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Format Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook Zeiterfassung": {
+      "main": [
+        [
+          {
+            "node": "Splitter",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Email (Error Notification)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Consolidate autor+output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "TEST-JSON": {
+      "main": [
+        [
+          {
+            "node": "Splitter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Consolidate autor+output": {
+      "main": [
+        [
+          {
+            "node": "JSON Validator & Pre-Parser",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If ERROR or EMPTY": {
+      "main": [
+        [
+          {
+            "node": "Send email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "DB-POST",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Splitter": {
+      "main": [
+        [
+          {
+            "node": "If Object exist and not empty",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send email": {
+      "main": [
+        [
+          {
+            "node": "Stop and Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Email (Error Notification)": {
+      "main": [
+        [
+          {
+            "node": "Stop and Error1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "tags": []
+}
