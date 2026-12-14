@@ -2,7 +2,7 @@
 
 Animierte, interaktive Darstellung eines n8n-Workflows, der Tätigkeitseinträge aus einer Zeiterfassung entgegennimmt, sie mit einem **lokal betriebenen Sprachmodell** zu kurzen Live-Ticker-Meldungen aufbereitet, das Ergebnis prüft und an eine Website zur Speicherung übergibt.
 
-**Live-Ansicht:** nach Aktivierung von GitHub Pages unter `https://<benutzername>.github.io/n8n-live-ticker-dataflow/`
+**Live-Ansicht:** [taris87.github.io/n8n-live-ticker-dataflow](https://taris87.github.io/n8n-live-ticker-dataflow/)
 
 ## Was die Seite zeigt
 
